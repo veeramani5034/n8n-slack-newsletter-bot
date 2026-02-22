@@ -67,7 +67,7 @@ Slack Mention → Greeting & Format Choice → Wait for Reply → Read Choice
 
 1. Open n8n
 2. Go to **Workflows** → **Import from File**
-3. Upload the `My_workflow.json` file
+3. Upload the `slack-newsletter-bot.json` file
 4. Update the following in each node:
    - **Slack nodes**: Select your channel from the dropdown
    - **Gmail node**: Update the recipient email address
