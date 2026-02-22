@@ -1,0 +1,677 @@
+{
+  "name": "slack-newsletter-bot",
+  "nodes": [
+    {
+      "parameters": {
+        "trigger": [
+          "app_mention"
+        ],
+        "channelId": {
+          "__rl": true,
+          "value": "C0AG9UD5B8E",
+          "mode": "list",
+          "cachedResultName": "newletter-bot"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9a16bbde-ac84-47fb-b475-7b47e575a817",
+      "name": "Slack Trigger",
+      "webhookId": "2d1c8179-b684-4ebb-9ab3-864890c0024e",
+      "credentials": {
+        "slackApi": {
+          "id": "GiFKtB8CRjI9YLTZ",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AG9UD5B8E",
+          "mode": "list",
+          "cachedResultName": "newletter-bot"
+        },
+        "text": "=Hey! 👋 I'll generate a newsletter for you.\n\n   *Topic:* {{ $json.text.replace(/<@[A-Z0-9]+>\\s*/g, '').trim() }}\n\n   Reply with a number to choose format:\n   1️⃣ Structured\n   2️⃣ Freestyle",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "70f37f96-588f-45b9-998f-ad930a6d8874",
+      "name": "Send a message",
+      "webhookId": "8bccfde8-3c69-48d7-9637-26aaeb615fca",
+      "credentials": {
+        "slackApi": {
+          "id": "GiFKtB8CRjI9YLTZ",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "6d06761e-0002-4274-b0ee-cac967c724c3",
+      "name": "Wait",
+      "webhookId": "edb87d4f-5b56-4c8c-ad7b-e2e818d2caa4"
+    },
+    {
+      "parameters": {
+        "resource": "channel",
+        "operation": "history",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AG9UD5B8E",
+          "mode": "list",
+          "cachedResultName": "newletter-bot"
+        },
+        "limit": 5,
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "5759bffd-a4fd-477d-ac94-657a19e57130",
+      "name": "Get the history of a channel",
+      "webhookId": "0bcb3214-65c0-4d1e-8389-d281703db2c2",
+      "credentials": {
+        "slackApi": {
+          "id": "GiFKtB8CRjI9YLTZ",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const messages = $input.all();\nlet userReply = '';\n\nfor (const msg of messages) {\n  if (!msg.json.bot_id && !msg.json.app_id && msg.json.text) {\n    userReply = msg.json.text.trim();\n    break;\n  }\n}\n\nreturn [{\n  json: {\n    choice: userReply,\n    isStructured: userReply.includes('1')\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        0
+      ],
+      "id": "e346014a-5cfc-49a1-a170-bd77c8e7075c",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "05b063bc-b4b9-40f0-b6ce-ce99fccc57aa",
+              "leftValue": "={{ $json.isStructured }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "fde7a68b-2508-4d09-8f07-80e5e31b8065",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "={{ $('Slack Trigger').first().json.text }}"
+            },
+            {
+              "role": "system",
+              "content": "You are a professional newsletter writer. Generate a well-structured newsletter with headers, sections, key points, and a catchy subject line."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        1248,
+        -96
+      ],
+      "id": "05c50632-0e9c-4178-8ce7-d357f744a4b9",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "9zYxcKHx9Hh8O7Jb",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "={{ $('Slack Trigger').first().json.text }}"
+            },
+            {
+              "role": "system",
+              "content": "You are a professional newsletter writer. Generate a conversational, narrative-style newsletter. No rigid sections. Keep it engaging and warm. Add a catchy subject line."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        1248,
+        96
+      ],
+      "id": "c46a542d-5db2-4ef2-8b45-bec6794b3a84",
+      "name": "Message a model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "9zYxcKHx9Hh8O7Jb",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AG9UD5B8E",
+          "mode": "list",
+          "cachedResultName": "newletter-bot"
+        },
+        "text": "={{ $json.message }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1680,
+        -80
+      ],
+      "id": "2dddf09f-6ab2-4f7f-ae1a-26bb01fb9ec0",
+      "name": "Send a message1",
+      "webhookId": "21e9516b-d994-4d5f-b05e-c3cc6ec11c2c",
+      "credentials": {
+        "slackApi": {
+          "id": "GiFKtB8CRjI9YLTZ",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AG9UD5B8E",
+          "mode": "list",
+          "cachedResultName": "newletter-bot"
+        },
+        "text": "={{ $json.message }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1680,
+        96
+      ],
+      "id": "3b60e240-9987-4ddb-b1c0-4f06be759597",
+      "name": "Send a message2",
+      "webhookId": "8afc40a3-8527-46f9-8851-2365450a616f",
+      "credentials": {
+        "slackApi": {
+          "id": "GiFKtB8CRjI9YLTZ",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1840,
+        -16
+      ],
+      "id": "59412ee5-77b7-4854-8af7-608f0de28342",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2016,
+        -16
+      ],
+      "id": "e99e08e6-bc42-4db4-b977-2fcaf2b0f92b",
+      "name": "Wait1",
+      "webhookId": "b235991c-9630-482b-b184-a476f61fee73"
+    },
+    {
+      "parameters": {
+        "resource": "channel",
+        "operation": "history",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AG9UD5B8E",
+          "mode": "list",
+          "cachedResultName": "newletter-bot"
+        },
+        "limit": 5,
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        2224,
+        -16
+      ],
+      "id": "db197fa1-49dd-4d1b-a2dd-997d18734478",
+      "name": "Get the history of a channel1",
+      "webhookId": "5a40b9c0-49f3-4515-9aee-78a7d6580337",
+      "credentials": {
+        "slackApi": {
+          "id": "GiFKtB8CRjI9YLTZ",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const messages = $input.all();\nlet userReply = '';\nlet newsletterContent = '';\n\n// Find the latest human (non-bot) reply\nfor (const msg of messages) {\n  if (!msg.json.bot_id && !msg.json.app_id && msg.json.text) {\n    userReply = msg.json.text.toLowerCase().trim();\n    break;\n  }\n}\n\n// Find the newsletter — it's the bot message that contains \"Here's your Newsletter\"\nfor (const msg of messages) {\n  if (msg.json.bot_id && msg.json.text && msg.json.text.includes(\"Here's your Newsletter\")) {\n    // Extract only the newsletter body between the header and the approval prompt\n    let content = msg.json.text;\n    \n    // Remove the header line\n    content = content.replace(/📰\\s*\\*Here's your Newsletter:\\*\\s*/g, '');\n    \n    // Remove the approval prompt at the end\n    content = content.replace(/---\\s*Reply\\s*\\*yes\\*.*/s, '');\n    \n    // Remove any n8n footer\n    content = content.replace(/_Automated with.*/s, '');\n    content = content.replace(/This email was sent automatically.*/s, '');\n    \n    // Convert Slack markdown to plain readable text\n    content = content.replace(/\\*/g, '');  // Remove bold markers\n    \n    newsletterContent = content.trim();\n    break;\n  }\n}\n\n// Fallback — if we couldn't find the newsletter specifically, \n// grab the longest bot message that is NOT the greeting\nif (!newsletterContent) {\n  let maxLength = 0;\n  for (const msg of messages) {\n    if (msg.json.bot_id && msg.json.text \n        && !msg.json.text.includes(\"I'll generate a newsletter\") \n        && msg.json.text.length > maxLength) {\n      maxLength = msg.json.text.length;\n      newsletterContent = msg.json.text;\n    }\n  }\n}\n\nreturn [{\n  json: {\n    userReply: userReply,\n    approved: userReply.includes('yes'),\n    newsletterContent: newsletterContent\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2432,
+        -16
+      ],
+      "id": "50b8ff48-ec48-482f-a5eb-9d93ffdb55d4",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8e4541b4-5205-4f4d-bcdf-c4df951d47fb",
+              "leftValue": "={{ $json.userReply }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2640,
+        -16
+      ],
+      "id": "5a101401-674b-43c2-8688-1fbdf37afeac",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "sendTo": "surya5034@gmail.com",
+        "subject": "Your Newsletter is Ready!",
+        "emailType": "text",
+        "message": "={{ $('Code in JavaScript1').first().json.newsletterContent }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2848,
+        -112
+      ],
+      "id": "8e45b7f8-b7a8-4846-a601-cfc4ea15009f",
+      "name": "Send a message3",
+      "webhookId": "70df4f85-3627-4447-9ec6-0fc16380921b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "5kDEhkaDQ7CVXQMK",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AG9UD5B8E",
+          "mode": "list",
+          "cachedResultName": "newletter-bot"
+        },
+        "text": "Please start a new request by mentioning me again.",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        2848,
+        80
+      ],
+      "id": "88b65840-7940-49bd-9485-9f4f29bc053a",
+      "name": "Send a message4",
+      "webhookId": "0415c598-319a-4fd1-a8ec-4763c14c7e2a",
+      "credentials": {
+        "slackApi": {
+          "id": "GiFKtB8CRjI9YLTZ",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst json = item.json;\n\n// Walk through ALL keys to find the newsletter text\nlet content = '';\n\nfunction findText(obj) {\n  if (typeof obj === 'string' && obj.length > 200) {\n    return obj;\n  }\n  if (Array.isArray(obj)) {\n    for (const el of obj) {\n      const found = findText(el);\n      if (found) return found;\n    }\n  }\n  if (obj && typeof obj === 'object') {\n    for (const key of Object.keys(obj)) {\n      const found = findText(obj[key]);\n      if (found) return found;\n    }\n  }\n  return null;\n}\n\ncontent = findText(json) || \"ERROR: No content found in AI output.\";\n\nconst rawTopic = $('Slack Trigger').first().json.text || '';\nconst topic = rawTopic.replace(/<@[A-Z0-9]+>\\s*/g, '').trim();\n\nreturn [{\n  json: {\n    message: `📰 *Here's your Structured Newsletter:*\\n_Topic: ${topic}_\\n\\n${content}\\n\\n---\\nReply *yes* to approve and send via email, or *no* to reject.`,\n    newsletterContent: content,\n    topic: topic\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        -240
+      ],
+      "id": "5de226d8-2be1-4059-90d0-541a33884ec0",
+      "name": "format structured"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst json = item.json;\n\n// Walk through ALL keys to find the newsletter text\nlet content = '';\n\nfunction findText(obj) {\n  if (typeof obj === 'string' && obj.length > 200) {\n    return obj;\n  }\n  if (Array.isArray(obj)) {\n    for (const el of obj) {\n      const found = findText(el);\n      if (found) return found;\n    }\n  }\n  if (obj && typeof obj === 'object') {\n    for (const key of Object.keys(obj)) {\n      const found = findText(obj[key]);\n      if (found) return found;\n    }\n  }\n  return null;\n}\n\ncontent = findText(json) || \"ERROR: No content found in AI output.\";\n\nconst rawTopic = $('Slack Trigger').first().json.text || '';\nconst topic = rawTopic.replace(/<@[A-Z0-9]+>\\s*/g, '').trim();\n\nreturn [{\n  json: {\n    message: `📰 *Here's your Freestyle Newsletter:*\\n_Topic: ${topic}_\\n\\n${content}\\n\\n---\\nReply *yes* to approve and send via email, or *no* to reject.`,\n    newsletterContent: content,\n    topic: topic\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1504,
+        96
+      ],
+      "id": "22e1e7d5-3686-4928-a08b-c1036b75675e",
+      "name": "format freestyle"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Slack Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get the history of a channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the history of a channel": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "format structured",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "format freestyle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Get the history of a channel1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the history of a channel1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Send a message3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "format structured": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "format freestyle": {
+      "main": [
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "3feb777c-ba9b-4645-84e0-ffff85608ba5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "969d873eb7980680d6df7a474e5fc418f6770a4c763f9d1d80fecb8b529e970c"
+  },
+  "id": "l9PowC7uj0S6EwDr",
+  "tags": []
+}
